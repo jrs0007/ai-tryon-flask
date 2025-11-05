@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Virtual Try-On AI | Powered by Hugging Face</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root {
+      --bg: #0e1117;
+      --card: #161b22;
+      --accent: #00b4d8;
+      --text: #e6edf3;
+      --muted: #8b949e;
+    }
+    * { box-sizing: border-box; font-family: "Inter", sans-serif; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+    }
+    header {
+      text-align: center; padding: 2rem 1rem;
+    }
+    header h1 {
+      margin: 0; font-size: 2.2rem;
+      background: linear-gradient(90deg,#00b4d8,#48cae4,#90e0ef);
+      -webkit-background-clip: text; color: transparent;
+    }
+    header p { color: var(--muted); margin-top: 0.5rem; }
+
+    .card {
+      background: var(--card);
+      padding: 2rem;
+      border-radius: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      max-width: 650px;
+      width: 90%;
+      margin-bottom: 2rem;
+      border: 1px solid rgba(255,255,255,0.08);
+      backdrop-filter: blur(12px);
+    }
+    label { display:block; font-weight:600; margin-top:1rem; margin-bottom:.4rem; }
+    input[type=file], input[type=text] {
+      width: 100%; padding: 10px;
+      border-radius: 10px; border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.05);
+      color: var(--text);
+    }
+    input::file-selector-button {
+      background: var(--accent); color:#fff; border:none;
+      border-radius:6px; padding:8px 12px; cursor:pointer;
+      transition:opacity .2s ease;
+    }
+    input::file-selector-button:hover { opacity:.8; }
+    button {
+      margin-top:1.5rem; width:100%; padding:14px;
+      border:none; border-radius:10px;
+      background:var(--accent); color:#fff;
+      font-size:1rem; font-weight:600; cursor:pointer;
+      transition: transform .15s ease, opacity .2s ease;
+    }
+    button:hover { transform: translateY(-2px); opacity:.9; }
+    #status { margin-top: .8rem; font-size: .9rem; color: var(--muted); }
+    #output-section {
+      display:none; margin-top:1.8rem; text-align:center;
+      animation: fadein .6s ease;
+    }
+    #output-section img {
+      max-width:100%; border-radius:16px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+    }
+    @keyframes fadein { from{opacity:0; transform:translateY(20px);} to{opacity:1; transform:translateY(0);} }
+    footer {
+      color: var(--muted); font-size:.85rem; padding:1rem; text-align:center;
+    }
+    footer a { color: var(--accent); text-decoration:none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>👗 Virtual Try-On AI</h1>
+    <p>Upload a model photo and a garment to generate AI-powered results.</p>
+  </header>
+
+  <div class="card">
+    <form id="form" enctype="multipart/form-data">
+      <label>🧍 Model Photo</label>
+      <input type="file" name="model" accept="image/*" required>
+
+      <label>👕 Garment Photo</label>
+      <input type="file" name="garment" accept="image/*" required>
+
+      <label>🧠 Prompt (optional)</label>
+      <input type="text" name="prompt" placeholder="studio white background, realistic lighting">
+
+      <button type="submit">✨ Generate Try-On</button>
+      <div id="status"></div>
+    </form>
+
+    <div id="output-section">
+      <h3>Result Preview 👇</h3>
+      <img id="output" alt="Generated Image">
+    </div>
+  </div>
+
+  <footer>
+    © 2025 Alamin • Powered by <a href="https://huggingface.co" target="_blank">Hugging Face</a>
+  </footer>
+
+  <script>
+    const form = document.getElementById("form");
+    const status = document.getElementById("status");
+    const output = document.getElementById("output");
+    const outWrap = document.getElementById("output-section");
+
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      status.textContent = "Generating AI output… Please wait ⏳";
+      outWrap.style.display = "none";
+
+      try {
+        const fd = new FormData(form);
+        const res = await fetch("/generate", { method:"POST", body:fd });
+        const data = await res.json();
+
+        if (data.ok && data.image) {
+          output.src = data.image;
+          outWrap.style.display = "block";
+          status.textContent = "✅ Done!";
+        } else {
+          console.log(data);
+          status.textContent = "❌ Failed! Please try again.";
+          alert(data.error || "Error generating image.");
+        }
+      } catch(err){
+        console.error(err);
+        status.textContent = "⚠️ Network error!";
+      }
+    };
+  </script>
+</body>
+</html>
